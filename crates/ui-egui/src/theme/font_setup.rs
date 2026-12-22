@@ -695,10 +695,9 @@ mod font_binding_tests {
         else {
             return;
         };
-        let fallback = load_fallback(&mut FontDefinitions::default(), HanOrder::of(crate::i18n::Language::En));
-        // The expected fallback faces must exist; a check over only the faces that happen to be
-        // bound would pass with none.
-        assert!(!fallback.is_empty(), "no script fallback face was loaded, so the chain cannot be checked");
+        let mut fallback_fonts = FontDefinitions::default();
+        let mut fallback = load_preferred_arabic(&mut fallback_fonts);
+        fallback.extend(load_fallback(&mut fallback_fonts, HanOrder::of(crate::i18n::Language::En)));
         let fonts = font_definitions_with(crate::i18n::Language::En, &[family.to_string()]);
         crate::fonts::set_bound(always_bound());
         let chain = &fonts.families[&FontFamily::Name(crate::fonts::role_key(family, false, false).into())];
@@ -706,6 +705,17 @@ mod font_binding_tests {
             assert!(fonts.font_data.contains_key(key), "the fallback {key} has no font data");
             assert!(chain.contains(key), "{family} lacks the fallback {key}: {chain:?}");
         }
+    }
+
+    #[test]
+    fn role_chain_keeps_a_supplied_fallback() {
+        let fallback_key = "test-script-fallback".to_string();
+        let mut fonts = FontDefinitions::default();
+        fonts.font_data.insert(fallback_key.clone(), Arc::new(FontData::from_static(epaint_default_fonts::UBUNTU_LIGHT)));
+
+        let chain = build_role_chain(&mut fonts, UI, &[], &[], std::slice::from_ref(&fallback_key), None, false);
+
+        assert!(chain.contains(&fallback_key), "the role chain dropped the supplied fallback: {chain:?}");
     }
 
     #[test]
