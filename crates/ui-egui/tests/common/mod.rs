@@ -24,6 +24,27 @@ pub fn builder<State>() -> HarnessBuilder<State> {
     })
 }
 
+/// A strict harness with an embedded Latin glyph-coverage fixture for tests
+/// whose text includes characters absent from egui's bundled Ubuntu face.
+pub fn builder_with_noto_latin_fallback<State>() -> HarnessBuilder<State> {
+    egui_kittest::Harness::builder().with_context_setup(|ctx| {
+        gridcraft_ui_egui::framework::install_headless(ctx);
+
+        let mut fonts = gridcraft_ui_egui::theme::pinned_font_definitions();
+        let key = "test-noto-sans".to_string();
+        fonts.font_data.insert(key.clone(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/NotoSans-Regular.ttf"))));
+
+        for family in [egui::FontFamily::Name("ui".into()), egui::FontFamily::Name("ui-bold".into()), egui::FontFamily::Name("cell".into())] {
+            if let Some(chain) = fonts.families.get_mut(&family) {
+                chain.push(key.clone());
+            }
+        }
+
+        craft_ui::fonts::load(ctx, fonts);
+        gridcraft_ui_egui::theme::apply(ctx, false);
+    })
+}
+
 /// A test app whose first `logic` pass keeps the harness's pinned font set.
 pub fn app(session: Session) -> SheetApp {
     prepare(SheetApp::new(session, Services::default()))
