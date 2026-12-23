@@ -703,6 +703,10 @@ mod font_binding_tests {
         let mut fallback = load_preferred_arabic(&mut expected_fonts);
         let script_fallback = load_fallback(&mut expected_fonts, HanOrder::of(crate::i18n::Language::En));
 
+        drop_unparseable_fonts(&mut expected_fonts);
+        fallback.retain(|key| expected_fonts.font_data.contains_key(key));
+        let script_fallback: Vec<_> = script_fallback.into_iter().filter(|key| expected_fonts.font_data.contains_key(key)).collect();
+
         if script_fallback.is_empty() {
             eprintln!("skipped native workbook font fallback check: no usable system script fallback faces are installed");
             return;
