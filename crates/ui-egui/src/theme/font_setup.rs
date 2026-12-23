@@ -707,11 +707,11 @@ mod font_binding_tests {
         fallback.retain(|key| expected_fonts.font_data.contains_key(key));
         let script_fallback: Vec<_> = script_fallback.into_iter().filter(|key| expected_fonts.font_data.contains_key(key)).collect();
 
-        if script_fallback.is_empty() {
-            eprintln!("skipped native workbook font fallback check: no usable system script fallback faces are installed");
+        fallback.extend(script_fallback);
+        if fallback.is_empty() {
+            eprintln!("skipped native workbook font fallback check: no usable preferred Arabic or script fallback faces are installed");
             return;
         }
-        fallback.extend(script_fallback);
 
         let fonts = font_definitions_with(crate::i18n::Language::En, &[family.to_string()]);
         crate::fonts::set_bound(always_bound());
@@ -721,6 +721,14 @@ mod font_binding_tests {
             assert!(fonts.font_data.contains_key(key), "the fallback {key} has no font data");
             assert!(chain.contains(key), "{family} lacks the fallback {key}: {chain:?}");
         }
+        let positions: Vec<_> = fallback
+            .iter()
+            .map(|key| chain.iter().position(|candidate| candidate == key).unwrap())
+            .collect();
+        assert!(
+            positions.windows(2).all(|pair| pair[0] < pair[1]),
+            "{family} does not preserve the expected relative fallback order: {fallback:?} in {chain:?}"
+        );
     }
 
     #[test]
