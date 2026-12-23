@@ -694,6 +694,7 @@ mod font_binding_tests {
         let Some(family) =
             ["Calibri", "Arial", "DejaVu Sans", "Liberation Sans", "Helvetica"].into_iter().find(|f| !crate::fonts::faces_of(f).is_empty())
         else {
+            eprintln!("skipped native workbook font fallback check: none of Calibri, Arial, DejaVu Sans, Liberation Sans or Helvetica is installed");
             return;
         };
 
@@ -702,8 +703,8 @@ mod font_binding_tests {
         let mut fallback = load_preferred_arabic(&mut expected_fonts);
         let script_fallback = load_fallback(&mut expected_fonts, HanOrder::of(crate::i18n::Language::En));
 
-        // Skip when no usable system script fallback faces are available.
         if script_fallback.is_empty() {
+            eprintln!("skipped native workbook font fallback check: no usable system script fallback faces are installed");
             return;
         }
         fallback.extend(script_fallback);

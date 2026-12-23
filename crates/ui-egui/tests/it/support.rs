@@ -4,7 +4,7 @@
 //! step timings the `it` tests share. Keeping them here (rather than in `common`) leaves the
 //! `keytips` test binary's copy of `common` free of helpers only this binary uses.
 
-use crate::common::{Harness, app, builder, builder_with_noto_latin_fallback, harness_with, prepare};
+use crate::common::{Harness, app, builder, harness_with, prepare};
 use gridcraft_engine::Session;
 use gridcraft_ui_egui::{Services, SheetApp};
 
@@ -18,11 +18,6 @@ pub fn blank_session() -> Session {
 /// The suite's usual 1200×800 harness around `session`, warmed for `steps` frames.
 pub fn harness(session: Session, steps: usize) -> Harness {
     harness_with(builder().with_size(egui::vec2(1200.0, 800.0)), app(session), steps)
-}
-
-/// A 1200×800 harness with an embedded Noto Sans fallback for Latin glyph tests.
-pub fn noto_latin_harness(session: Session, steps: usize) -> Harness {
-    harness_with(builder_with_noto_latin_fallback().with_size(egui::vec2(1200.0, 800.0)), app(session), steps)
 }
 
 /// A blank workbook in the suite's usual 1200×800 harness.

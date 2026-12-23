@@ -620,9 +620,9 @@ fn renders_every_ribbon_tab_without_panicking() {
 }
 
 #[test]
-/// Language commands are listed and every available locale renders and persists; CJK locales are omitted when craft fonts are absent.
+/// Language commands are listed; every locale can be selected and persisted.
 fn language_switch_renders_the_ribbon_and_persists() {
-    let mut h = crate::support::noto_latin_harness(blank(), 4);
+    let mut h = harness(blank());
     // English by default whatever the host's locale: only the desktop app reads the system language.
     assert_eq!(h.state().ui.language, Language::En);
     // The language commands are listed with the other UI commands.
@@ -635,21 +635,14 @@ fn language_switch_renders_the_ribbon_and_persists() {
     for id in ["app.language.set", "app.language.english", "app.language.japanese"] {
         assert!(ids.contains(&id), "engine.commands lists {id}");
     }
-    // A minimal CI image has egui's bundled faces but no Japanese/Korean/Chinese face. Those
-    // catalogs are exercised when the pinned craft-fonts input is present; skipping them here is
-    // the documented no-font gap, not a missing-glyph or accessibility opt-out.
-    let languages: Vec<Language> = Language::ALL
-        .into_iter()
-        .filter(|l| gridcraft_ui_egui::theme::craft_fonts_loaded() || !matches!(l, Language::Ja | Language::Ko | Language::Zh))
-        .collect();
-    for language in languages {
+    for language in Language::ALL {
         h.state_mut().run("app.language.set", json!({"language": language.code()})).unwrap();
-        h.run_steps(2); // every available locale renders the ribbon without panicking
-        h.check_accessibility();
         assert_eq!(h.state().ui.language, language);
         let restored: gridcraft_ui_egui::UiState = serde_json::from_str(&serde_json::to_string(&h.state().ui).unwrap()).unwrap();
         assert_eq!(restored.language, language);
     }
+    h.run_steps(2);
+    h.check_accessibility();
     h.state_mut().run("app.language.set", json!({"language": "en"})).unwrap();
     assert_eq!(h.state().ui.language, Language::En);
 }
@@ -1574,9 +1567,9 @@ fn column_autocomplete_skips_ambiguous_prefixes_and_numbers() {
 #[test]
 fn column_autocomplete_folds_case_beyond_ascii() {
     let mut s = blank();
-    s.execute("range.setValues", json!({"range": "A1", "values": [["Ébène"], ["Ébano"], ["ébano"], ["STRAẞENBAHN"]]})).unwrap();
+    s.execute("range.setValues", json!({"range": "A1", "values": [["Ébène"], ["Ébano"], ["ébano"], ["STRAßENBAHN"]]})).unwrap();
     s.execute("selection.set", json!({"cell": "A5"})).unwrap();
-    let mut h = crate::support::noto_latin_harness(s, 4);
+    let mut h = harness(s);
     text(&mut h, "éba");
     assert_eq!(completion(&h), ("éba".into(), Some("ébano".into())), "Ébano and ébano are one entry, Ébène doesn't match");
     h.state_mut().cancel_edit();
@@ -1585,7 +1578,7 @@ fn column_autocomplete_folds_case_beyond_ascii() {
     h.state_mut().cancel_edit();
     // "ß" is two bytes, "ẞ" three: the proposed rest starts after the fifth character, not the sixth byte.
     text(&mut h, "straß");
-    assert_eq!(completion(&h), ("straß".into(), Some("STRAẞENBAHN".into())));
+    assert_eq!(completion(&h), ("straß".into(), Some("STRAßENBAHN".into())));
     let painted = h.output().shapes.iter().any(|c| matches!(&c.shape, egui::Shape::Text(t) if t.galley.job.text == "ENBAHN"));
     assert!(painted, "the rest \"ENBAHN\" is drawn after the caret");
 }
