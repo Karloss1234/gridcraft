@@ -685,6 +685,39 @@ mod font_binding_tests {
         crate::fonts::set_bound(always_bound());
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_bound_workbook_font_keeps_the_script_fallbacks() {
+        let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::fonts::catalog();
+
+        let Some(family) =
+            ["Calibri", "Arial", "DejaVu Sans", "Liberation Sans", "Helvetica"].into_iter().find(|f| !crate::fonts::faces_of(f).is_empty())
+        else {
+            return;
+        };
+
+        // Match production: load the preferred Arabic face before script fallbacks.
+        let mut expected_fonts = FontDefinitions::default();
+        let mut fallback = load_preferred_arabic(&mut expected_fonts);
+        let script_fallback = load_fallback(&mut expected_fonts, HanOrder::of(crate::i18n::Language::En));
+
+        // Skip when no usable system script fallback faces are available.
+        if script_fallback.is_empty() {
+            return;
+        }
+        fallback.extend(script_fallback);
+
+        let fonts = font_definitions_with(crate::i18n::Language::En, &[family.to_string()]);
+        crate::fonts::set_bound(always_bound());
+        let chain = &fonts.families[&FontFamily::Name(crate::fonts::role_key(family, false, false).into())];
+
+        for key in &fallback {
+            assert!(fonts.font_data.contains_key(key), "the fallback {key} has no font data");
+            assert!(chain.contains(key), "{family} lacks the fallback {key}: {chain:?}");
+        }
+    }
+
     #[test]
     fn installed_workbook_font_inherits_the_role_chain_fallback() {
         let fallback_key = "test-script-fallback".to_string();
