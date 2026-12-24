@@ -649,10 +649,7 @@ fn language_switch_renders_the_ribbon_and_persists() {
     // language whose script is covered by the available fonts.
     for language in Language::ALL
         .into_iter()
-        .filter(|l| {
-            gridcraft_ui_egui::theme::craft_fonts_loaded()
-                || !matches!(l, Language::Ja | Language::Ko | Language::Zh)
-        })
+        .filter(|l| gridcraft_ui_egui::theme::craft_fonts_loaded() || !matches!(l, Language::Ja | Language::Ko | Language::Zh))
     {
         h.state_mut().run("app.language.set", json!({"language": language.code()})).unwrap();
         h.run_steps(2);
@@ -1586,10 +1583,7 @@ fn column_autocomplete_folds_case_beyond_ascii() {
     s.execute("range.setValues", json!({"range": "A1", "values": [["Ébène"], ["Ébano"], ["ébano"]]})).unwrap();
     s.execute("selection.set", json!({"cell": "A4"})).unwrap();
     let mut h = harness(s);
-    let font = egui::FontId::new(
-        14.0,
-        egui::FontFamily::Name(gridcraft_ui_egui::theme::CELL.into()),
-    );
+    let font = egui::FontId::new(14.0, egui::FontFamily::Name(gridcraft_ui_egui::theme::CELL.into()));
     let can_render = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         h.ctx.fonts_mut(|fonts| {
             fonts.layout_no_wrap("ẞ".to_owned(), font.clone(), egui::Color32::WHITE);

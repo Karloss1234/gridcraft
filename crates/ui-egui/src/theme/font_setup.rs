@@ -721,10 +721,7 @@ mod font_binding_tests {
             assert!(fonts.font_data.contains_key(key), "the fallback {key} has no font data");
             assert!(chain.contains(key), "{family} lacks the fallback {key}: {chain:?}");
         }
-        let positions: Vec<_> = fallback
-            .iter()
-            .map(|key| chain.iter().position(|candidate| candidate == key).unwrap())
-            .collect();
+        let positions: Vec<_> = fallback.iter().map(|key| chain.iter().position(|candidate| candidate == key).unwrap()).collect();
         assert!(
             positions.windows(2).all(|pair| pair[0] < pair[1]),
             "{family} does not preserve the expected relative fallback order: {fallback:?} in {chain:?}"
